@@ -1248,9 +1248,15 @@ function setRefreshing(on) {
 
 // ── Frame images ──────────────────────────────
 const IMG_BATCH = 50; // Figma times out above ~50-100 nodes per request
+let _imgFetchRunning = false;
 
 async function fetchFrameImages() {
-  const slots = document.querySelectorAll('.cc-frame-slot[data-node]');
+  if (_imgFetchRunning) return;
+  _imgFetchRunning = true;
+  try {
+  // Skip slots that already have a sibling img — filled by a prior call
+  const slots = [...document.querySelectorAll('.cc-frame-slot[data-node]')]
+    .filter(s => !s.previousElementSibling?.matches('img') && !s.nextElementSibling?.matches('img'));
   if (!slots.length) return;
   console.log('slots found:', slots.length);
 
@@ -1310,6 +1316,9 @@ async function fetchFrameImages() {
       slotList.forEach(s => s.remove());
     }
   }));
+  } finally {
+    _imgFetchRunning = false;
+  }
 }
 
 // ── Feed rendering ────────────────────────────
