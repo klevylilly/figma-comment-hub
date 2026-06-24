@@ -1277,9 +1277,20 @@ async function fetchFrameImages() {
       // Fetch all chunks in parallel, merge into one map
       const imgMap = {};
       await Promise.allSettled(chunks.map(async chunk => {
-        const ids = chunk.map(n => encodeURIComponent(n)).join(',');
-        const data = await apiFetch(`images/${fileKey}?ids=${ids}&format=png&scale=1`);
-        Object.assign(imgMap, data.images || {});
+        let data;
+        try {
+          const ids = chunk.map(n => encodeURIComponent(n)).join(',');
+          data = await apiFetch(`images/${fileKey}?ids=${ids}&format=png&scale=1`);
+          Object.assign(imgMap, data.images || {});
+        } catch (_) {
+          // Batch failed (likely 400 from a bad node) — retry each node individually
+          await Promise.allSettled(chunk.map(async nodeId => {
+            try {
+              const single = await apiFetch(`images/${fileKey}?ids=${encodeURIComponent(nodeId)}&format=png&scale=1`);
+              Object.assign(imgMap, single.images || {});
+            } catch (_) { /* node is deleted or non-exportable — skip */ }
+          }));
+        }
       }));
       console.log('imgMap keys returned:', Object.keys(imgMap).length);
 
