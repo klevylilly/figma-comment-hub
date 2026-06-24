@@ -1,0 +1,1511 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Figma Comment Hub</title>
+  <style>
+    :root {
+      --sidebar-bg: #FFFFFF;
+      --sidebar-border: #E0E0E0;
+      --sidebar-text: #424242;
+      --sidebar-muted: #6B7280;
+      --active-bg: rgba(225, 36, 27, 0.05);
+      --active-text: #E1241B;
+      --main-bg: #F4F5F7;
+      --card-bg: #FFFFFF;
+      --border: #E0E0E0;
+      --border-focus: #E1241B;
+      --primary: #E1241B;
+      --primary-hover: #C41E16;
+      --danger: #E1241B;
+      --danger-light: #FFF5F5;
+      --success: #22a94f;
+      --text: #212121;
+      --text-muted: #6B7280;
+      --mention-bg: #FFF8F8;
+      --mention-border: #E1241B;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'SF Pro Display', 'SF Pro Text', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      display: flex;
+      height: 100vh;
+      overflow: hidden;
+      background: var(--main-bg);
+      color: var(--text);
+      font-size: 14px;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* ── Sidebar ─────────────────────────────── */
+    .sidebar {
+      width: 232px;
+      background: var(--sidebar-bg);
+      display: flex;
+      flex-direction: column;
+      flex-shrink: 0;
+      border-right: 1px solid var(--sidebar-border);
+      overflow: hidden;
+    }
+
+    .sidebar-logo {
+      padding: 24px 20px 20px;
+      border-bottom: 1px solid var(--sidebar-border);
+      flex-shrink: 0;
+    }
+
+    .sidebar-logo .wordmark {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text);
+      line-height: 1.3;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .sidebar-logo .wordmark span { color: var(--primary); }
+
+    .sidebar-logo .subtitle {
+      font-size: 11px;
+      color: var(--sidebar-muted);
+      margin-top: 3px;
+      font-weight: 400;
+    }
+
+    .sidebar-nav {
+      flex: 1;
+      padding: 12px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+      overflow-y: auto;
+    }
+
+    .nav-item {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      padding: 9px 12px;
+      color: var(--sidebar-text);
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 500;
+      border-radius: 6px;
+      transition: background 0.1s, color 0.1s;
+      border: none;
+      background: none;
+      width: 100%;
+      text-align: left;
+    }
+
+    .nav-item:hover { background: #F4F5F7; color: var(--text); }
+
+    .nav-item.active {
+      background: var(--active-bg);
+      color: var(--active-text);
+      font-weight: 600;
+    }
+
+    .nav-item svg { width: 15px; height: 15px; flex-shrink: 0; opacity: 0.6; }
+    .nav-item.active svg { opacity: 1; }
+
+    /* ── Sidebar files section ───────────────── */
+    .sidebar-files {
+      border-top: 1px solid var(--sidebar-border);
+      padding: 10px 10px 8px;
+      max-height: 210px;
+      overflow-y: auto;
+      flex-shrink: 0;
+    }
+
+    .sidebar-files::-webkit-scrollbar { width: 3px; }
+    .sidebar-files::-webkit-scrollbar-thumb { background: #D1D5DB; border-radius: 2px; }
+
+    .sidebar-files-label {
+      font-size: 10px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      color: var(--sidebar-muted);
+      padding: 0 6px;
+      margin-bottom: 5px;
+    }
+
+    .sidebar-file-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+    }
+
+    .sidebar-file-item {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      padding: 5px 6px 5px 8px;
+      border-radius: 5px;
+      transition: background 0.1s;
+    }
+
+    .sidebar-file-item:hover { background: #F4F5F7; }
+    .sidebar-file-item:hover .sidebar-file-remove { opacity: 1; }
+
+    .sidebar-file-name {
+      flex: 1;
+      font-size: 12px;
+      color: var(--sidebar-text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      min-width: 0;
+    }
+
+    .sidebar-file-remove {
+      flex-shrink: 0;
+      width: 18px;
+      height: 18px;
+      border: none;
+      background: none;
+      cursor: pointer;
+      color: var(--sidebar-muted);
+      opacity: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 3px;
+      transition: background 0.1s, color 0.1s, opacity 0.1s;
+      font-size: 15px;
+      line-height: 1;
+      padding: 0;
+    }
+
+    .sidebar-file-remove:hover { background: #FFEEED; color: var(--danger); }
+
+    .sidebar-no-files {
+      font-size: 11px;
+      color: var(--sidebar-muted);
+      padding: 3px 8px;
+    }
+
+    /* ── Sidebar footer ──────────────────────── */
+    .sidebar-footer {
+      padding: 12px 20px;
+      border-top: 1px solid var(--sidebar-border);
+      flex-shrink: 0;
+    }
+
+    .token-status {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 12px;
+      color: var(--sidebar-muted);
+    }
+
+    .dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      background: #D1D5DB;
+    }
+
+    .dot.ok { background: var(--success); }
+    .dot.err { background: var(--danger); }
+
+    /* ── Main ────────────────────────────────── */
+    .main {
+      flex: 1;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+
+    .view {
+      display: none;
+      flex-direction: column;
+      height: 100%;
+      overflow: hidden;
+    }
+
+    .view.active { display: flex; }
+
+    /* ── Topbar ──────────────────────────────── */
+    .topbar {
+      padding: 0 32px;
+      height: 56px;
+      border-bottom: 1px solid var(--border);
+      background: #FFFFFF;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-shrink: 0;
+      gap: 16px;
+    }
+
+    .topbar-title {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text);
+      letter-spacing: 0.1px;
+    }
+
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    /* ── Feed filter pill group ──────────────── */
+    .feed-filter {
+      display: inline-flex;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      overflow: hidden;
+      background: #FFFFFF;
+    }
+
+    .feed-filter-btn {
+      padding: 6px 12px;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-muted);
+      background: none;
+      border: none;
+      border-right: 1px solid var(--border);
+      cursor: pointer;
+      transition: background 0.1s, color 0.1s;
+      white-space: nowrap;
+      line-height: 1;
+      font-family: inherit;
+    }
+
+    .feed-filter-btn:last-child { border-right: none; }
+    .feed-filter-btn:hover { background: #F4F5F7; color: var(--text); }
+
+    .feed-filter-btn.active {
+      background: rgba(225, 36, 27, 0.05);
+      color: var(--primary);
+      font-weight: 600;
+    }
+
+    /* ── Content area ────────────────────────── */
+    .content {
+      flex: 1;
+      overflow-y: auto;
+      padding: 32px 36px;
+    }
+
+    .content::-webkit-scrollbar { width: 4px; }
+    .content::-webkit-scrollbar-track { background: transparent; }
+    .content::-webkit-scrollbar-thumb { background: #D1D5DB; border-radius: 2px; }
+
+    /* ── Buttons ─────────────────────────────── */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 14px;
+      border-radius: 6px;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      border: none;
+      transition: background 0.1s, border-color 0.1s, color 0.1s;
+      line-height: 1;
+      white-space: nowrap;
+      letter-spacing: 0.1px;
+      font-family: inherit;
+    }
+
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    .btn-primary { background: var(--primary); color: #fff; border: 1px solid transparent; }
+    .btn-primary:hover:not(:disabled) { background: var(--primary-hover); }
+
+    .btn-ghost {
+      background: #FFFFFF;
+      color: var(--text-muted);
+      border: 1px solid var(--border);
+    }
+    .btn-ghost:hover { background: #F4F5F7; color: var(--text); border-color: #C9C9C9; }
+
+    .btn-danger-soft {
+      background: transparent;
+      color: var(--text-muted);
+      border: 1px solid var(--border);
+      padding: 5px 11px;
+      font-size: 12px;
+    }
+    .btn-danger-soft:hover { background: var(--danger-light); color: var(--danger); border-color: #FCA5A5; }
+
+    .btn-link {
+      background: none;
+      border: none;
+      padding: 0;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-muted);
+      cursor: pointer;
+      font-family: inherit;
+      line-height: 1;
+    }
+    .btn-link:hover { color: var(--text); text-decoration: underline; }
+
+    /* ── Forms ───────────────────────────────── */
+    .form-group { margin-bottom: 20px; }
+    .form-group:last-child { margin-bottom: 0; }
+
+    label.field-label {
+      display: block;
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+    }
+
+    input[type="text"],
+    input[type="password"],
+    input[type="url"] {
+      width: 100%;
+      padding: 9px 12px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 13px;
+      color: var(--text);
+      background: #FFFFFF;
+      font-family: inherit;
+      transition: border-color 0.1s, box-shadow 0.1s;
+    }
+
+    input:focus {
+      outline: none;
+      border-color: var(--border-focus);
+      box-shadow: 0 0 0 3px rgba(225, 36, 27, 0.10);
+    }
+
+    .field-hint {
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-top: 6px;
+      line-height: 1.6;
+    }
+
+    .field-error {
+      font-size: 12px;
+      color: var(--danger);
+      margin-top: 5px;
+    }
+
+    /* ── Cards (generic) ─────────────────────── */
+    .card {
+      background: #FFFFFF;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 24px 26px;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+    }
+
+    .card + .card { margin-top: 16px; }
+
+    .card-title {
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      color: var(--text-muted);
+      margin-bottom: 16px;
+    }
+
+    /* ── Settings ────────────────────────────── */
+    .settings-wrap { max-width: 520px; }
+
+    /* ── File manager ────────────────────────── */
+    .file-wrap { max-width: 600px; }
+
+    .add-row {
+      display: flex;
+      gap: 8px;
+      align-items: flex-start;
+      margin-bottom: 4px;
+    }
+
+    .add-row input { flex: 1; }
+
+    .file-list {
+      list-style: none;
+      margin-top: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .file-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 16px;
+      background: #FFFFFF;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.03);
+    }
+
+    .file-item-info { min-width: 0; }
+
+    .file-item-name {
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .file-item-key {
+      font-size: 11px;
+      color: var(--text-muted);
+      font-family: 'SF Mono', 'Menlo', monospace;
+      margin-top: 2px;
+    }
+
+    .file-item-loading {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 12px 16px;
+      background: #FFFFFF;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    /* ── Comment feed ────────────────────────── */
+    .feed-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      max-width: 800px;
+    }
+
+    .comment-card {
+      position: relative;
+      background: #FFFFFF;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 16px 20px;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+      transition: box-shadow 0.1s, border-color 0.1s;
+    }
+
+    .comment-card:hover {
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.07);
+      border-color: #CFCFCF;
+    }
+
+    .comment-card.is-read {
+      background: #F9FAFB;
+      border-color: #EBEBEB;
+      box-shadow: none;
+    }
+
+    .comment-card.is-read .cc-author,
+    .comment-card.is-read .cc-body,
+    .comment-card.is-read .cc-file-tag,
+    .comment-card.is-read .cc-time,
+    .comment-card.is-read .cc-link {
+      color: #AAAAAA;
+    }
+
+    .comment-card.is-read .cc-file-tag {
+      background: #F4F5F7;
+      border-color: #E8E8E8;
+    }
+
+    .comment-card.is-read .mention-hi {
+      background: #F0F0F0;
+      color: #AAAAAA;
+    }
+
+    .comment-card.is-read .cc-footer { border-top-color: #F0F0F0; }
+
+    .comment-card.is-mention {
+      border-left: 3px solid var(--mention-border);
+      background: var(--mention-bg);
+    }
+
+    .comment-card.is-reply { opacity: 0.85; }
+
+    /* ── Read checkbox ───────────────────────── */
+    .cc-read-checkbox {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      cursor: pointer;
+      user-select: none;
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-left: auto;
+    }
+
+    .cc-read-checkbox input[type="checkbox"] {
+      width: 13px;
+      height: 13px;
+      border: 1.5px solid #C9C9C9;
+      border-radius: 3px;
+      appearance: none;
+      -webkit-appearance: none;
+      cursor: pointer;
+      flex-shrink: 0;
+      background: white;
+      transition: background 0.1s, border-color 0.1s;
+      position: relative;
+    }
+
+    .cc-read-checkbox input[type="checkbox"]:checked {
+      background: #AAAAAA;
+      border-color: #AAAAAA;
+    }
+
+    .cc-read-checkbox input[type="checkbox"]:checked::after {
+      content: '';
+      position: absolute;
+      left: 2px;
+      top: 0px;
+      width: 5px;
+      height: 8px;
+      border: 1.5px solid white;
+      border-top: none;
+      border-left: none;
+      transform: rotate(45deg);
+    }
+
+    /* ── Frame image ─────────────────────────── */
+    .cc-frame-img {
+      width: 100%;
+      max-height: 160px;
+      object-fit: cover;
+      border-radius: 6px;
+      margin-bottom: 10px;
+      display: block;
+      background: #F4F5F7;
+    }
+
+    /* ── Comment header / body / footer ─────── */
+    .cc-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .cc-meta {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+      flex-wrap: wrap;
+    }
+
+    .avatar {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: var(--primary);
+      color: white;
+      font-size: 10px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      overflow: hidden;
+    }
+
+    .avatar img { width: 100%; height: 100%; object-fit: cover; }
+
+    .cc-author {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text);
+      white-space: nowrap;
+    }
+
+    .cc-file-tag {
+      font-size: 11px;
+      background: #F4F5F7;
+      color: var(--text-muted);
+      padding: 2px 8px;
+      border-radius: 4px;
+      font-weight: 500;
+      max-width: 180px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      border: 1px solid #E8E8E8;
+    }
+
+    .cc-time {
+      font-size: 11px;
+      color: var(--text-muted);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .cc-body {
+      font-size: 13px;
+      line-height: 1.7;
+      color: var(--text);
+      word-break: break-word;
+      white-space: pre-wrap;
+    }
+
+    .mention-hi {
+      background: #FFEEED;
+      color: #C41E16;
+      border-radius: 3px;
+      padding: 0 3px;
+      font-weight: 500;
+    }
+
+    .cc-footer {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-top: 12px;
+      padding-top: 10px;
+      border-top: 1px solid #F0F0F0;
+    }
+
+    .cc-footer-right { margin-left: auto; }
+
+    .cc-link {
+      font-size: 12px;
+      color: var(--primary);
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-weight: 500;
+    }
+
+    .cc-link:hover { text-decoration: underline; }
+
+    .resolved-pill {
+      font-size: 11px;
+      background: #F0FDF4;
+      color: #16a34a;
+      border: 1px solid #BBF7D0;
+      padding: 2px 8px;
+      border-radius: 4px;
+      font-weight: 500;
+    }
+
+    .reply-pill {
+      font-size: 11px;
+      background: #F4F5F7;
+      color: var(--text-muted);
+      border: 1px solid var(--border);
+      padding: 2px 8px;
+      border-radius: 4px;
+    }
+
+    /* ── Empty / loading states ──────────────── */
+    .empty-state {
+      text-align: center;
+      padding: 72px 24px;
+      color: var(--text-muted);
+      max-width: 360px;
+      margin: 0 auto;
+    }
+
+    .empty-state .empty-icon {
+      width: 40px;
+      height: 40px;
+      margin: 0 auto 18px;
+      opacity: 0.2;
+      color: var(--text);
+    }
+
+    .empty-state h3 {
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--text);
+      margin-bottom: 6px;
+    }
+
+    .empty-state p { font-size: 13px; line-height: 1.65; }
+    .empty-state .empty-cta { margin-top: 20px; }
+
+    .loading-state { text-align: center; padding: 72px 24px; }
+
+    .spinner {
+      width: 28px;
+      height: 28px;
+      border: 2px solid #E8E8E8;
+      border-top-color: var(--primary);
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+      margin: 0 auto 14px;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .loading-state p { font-size: 13px; color: var(--text-muted); }
+
+    /* ── Feed stats bar ──────────────────────── */
+    .feed-stats {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-bottom: 16px;
+      max-width: 800px;
+      letter-spacing: 0.1px;
+    }
+
+    /* ── Toast notifications ─────────────────── */
+    #toasts {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      z-index: 9999;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      pointer-events: none;
+    }
+
+    .toast {
+      padding: 10px 16px;
+      border-radius: 6px;
+      font-size: 13px;
+      font-weight: 500;
+      animation: toast-in 0.18s ease;
+      pointer-events: all;
+      max-width: 300px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      box-shadow: 0 2px 12px rgba(0, 0, 0, 0.14);
+    }
+
+    .toast.ok { background: #212121; color: white; }
+    .toast.err { background: var(--danger); color: white; }
+
+    @keyframes toast-in {
+      from { transform: translateY(6px); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+
+    @keyframes toast-out { to { transform: translateY(6px); opacity: 0; } }
+
+    /* ── Divider ─────────────────────────────── */
+    .divider {
+      border: none;
+      border-top: 1px solid var(--border);
+      margin: 24px 0;
+    }
+  </style>
+</head>
+<body>
+
+<!-- ── Sidebar ──────────────────────────────── -->
+<aside class="sidebar">
+  <div class="sidebar-logo">
+    <div class="wordmark">Figma <span>Comment</span> Hub</div>
+    <div class="subtitle">Unified comment feed</div>
+  </div>
+
+  <nav class="sidebar-nav">
+    <button class="nav-item active" data-view="feed" onclick="show('feed')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+      </svg>
+      Feed
+    </button>
+    <button class="nav-item" data-view="files" onclick="show('files')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+        <polyline points="14 2 14 8 20 8"/>
+      </svg>
+      Files
+    </button>
+    <button class="nav-item" data-view="settings" onclick="show('settings')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <circle cx="12" cy="12" r="3"/>
+        <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+      </svg>
+      Settings
+    </button>
+  </nav>
+
+  <!-- Saved files quick-list -->
+  <div class="sidebar-files">
+    <div class="sidebar-files-label">Files</div>
+    <ul class="sidebar-file-list" id="sidebar-file-list"></ul>
+  </div>
+
+  <div class="sidebar-footer">
+    <div class="token-status">
+      <span class="dot" id="tok-dot"></span>
+      <span id="tok-label">No token set</span>
+    </div>
+  </div>
+</aside>
+
+<!-- ── Main ─────────────────────────────────── -->
+<main class="main">
+
+  <!-- Feed -->
+  <div id="view-feed" class="view active">
+    <div class="topbar">
+      <span class="topbar-title">Comment Feed</span>
+      <div class="topbar-actions">
+        <div class="feed-filter" role="group" aria-label="Filter comments">
+          <button class="feed-filter-btn active" data-filter="all" onclick="setFilter('all')">All</button>
+          <button class="feed-filter-btn" data-filter="mentions" onclick="setFilter('mentions')">@ Mentions</button>
+          <button class="feed-filter-btn" data-filter="unread" onclick="setFilter('unread')">Unread</button>
+        </div>
+        <button class="btn btn-primary" onclick="fetchAll()" id="refresh-btn">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+            <polyline points="1 4 1 10 7 10"/>
+            <path d="M3.51 15a9 9 0 1 0 .49-4.95"/>
+          </svg>
+          Refresh
+        </button>
+      </div>
+    </div>
+    <div class="content" id="feed-content"></div>
+  </div>
+
+  <!-- Files -->
+  <div id="view-files" class="view">
+    <div class="topbar">
+      <span class="topbar-title">Figma Files</span>
+    </div>
+    <div class="content">
+      <div class="file-wrap">
+        <p style="font-size:13px;color:var(--text-muted);margin-bottom:18px;">
+          Add a Figma file URL or paste a bare file key. Supports
+          <code style="background:#F4F5F7;padding:1px 5px;border-radius:3px;">/file/</code>,
+          <code style="background:#F4F5F7;padding:1px 5px;border-radius:3px;">/design/</code>, and
+          <code style="background:#F4F5F7;padding:1px 5px;border-radius:3px;">/proto/</code> URLs,
+          or a raw alphanumeric file key.
+        </p>
+        <div class="add-row">
+          <input type="text" id="file-url-input"
+            placeholder="figma.com/file/… or bare file key"
+            oninput="document.getElementById('file-err').textContent=''"
+            onkeydown="if(event.key==='Enter') addFile()">
+          <button class="btn btn-primary" id="add-file-btn" onclick="addFile()">Add File</button>
+        </div>
+        <div class="field-error" id="file-err"></div>
+        <ul class="file-list" id="file-list"></ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- Settings -->
+  <div id="view-settings" class="view">
+    <div class="topbar">
+      <span class="topbar-title">Settings</span>
+    </div>
+    <div class="content">
+      <div class="settings-wrap">
+        <div class="card">
+          <div class="card-title">Figma API Token</div>
+          <div class="form-group">
+            <label class="field-label">Personal Access Token</label>
+            <input type="password" id="token-input" placeholder="figd_…" autocomplete="off"
+              onkeydown="if(event.key==='Enter') saveToken()">
+            <p class="field-hint">
+              Generate one at <strong>figma.com → Settings → Security → Personal access tokens</strong>.
+              Your token is stored only in your browser's localStorage and sent exclusively to the Figma API.
+            </p>
+          </div>
+          <button class="btn btn-primary" onclick="saveToken()">Save Token</button>
+          <button class="btn btn-ghost" onclick="clearToken()" style="margin-left:8px;">Clear</button>
+        </div>
+
+        <hr class="divider">
+
+        <div class="card">
+          <div class="card-title">About</div>
+          <p style="font-size:13px;color:var(--text-muted);line-height:1.75;">
+            Figma Comment Hub reads comments from your Figma files via the Figma REST API and shows them in a unified feed.
+            All data is fetched client-side. Nothing is stored on any server — only in your browser's localStorage.
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</main>
+
+<div id="toasts"></div>
+
+<script>
+'use strict';
+
+// ── State ────────────────────────────────────
+let comments = [];
+let activeFilter = 'all'; // 'all' | 'mentions' | 'unread'
+let currentUser = null;   // populated from GET /v1/me
+
+// ── Init ─────────────────────────────────────
+(function init() {
+  const token = ls('figma_token');
+  if (token) {
+    document.getElementById('token-input').value = token;
+    setTokenStatus(true);
+  }
+  renderFileList();
+  if (token && getFiles().length > 0) {
+    fetchAll();
+  } else {
+    if (token) fetchCurrentUser();
+    renderFeedState();
+  }
+})();
+
+// ── Views ─────────────────────────────────────
+function show(view) {
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  document.getElementById('view-' + view).classList.add('active');
+  document.querySelectorAll('.nav-item').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.view === view);
+  });
+}
+
+// ── Feed filter ───────────────────────────────
+function setFilter(f) {
+  activeFilter = f;
+  document.querySelectorAll('.feed-filter-btn').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.filter === f);
+  });
+  renderFeed();
+}
+
+// ── Read / unread state ───────────────────────
+function getReadSet() {
+  return new Set(JSON.parse(ls('figma_read') || '[]'));
+}
+
+function isRead(id) {
+  if (!id) return true; // no id = treat as read (no dot shown)
+  return getReadSet().has(String(id));
+}
+
+function markRead(id, checked) {
+  const set = getReadSet();
+  if (checked) {
+    set.add(String(id));
+  } else {
+    set.delete(String(id));
+  }
+  ls('figma_read', JSON.stringify([...set]));
+
+  const card = document.querySelector(`[data-cid="${CSS.escape(String(id))}"]`);
+  if (card) {
+    card.classList.toggle('is-read', checked);
+  }
+
+  if (activeFilter === 'unread' && checked) renderFeed();
+}
+
+// ── Token ─────────────────────────────────────
+function saveToken() {
+  const v = document.getElementById('token-input').value.trim();
+  if (!v) { toast('Enter a token first', 'err'); return; }
+  ls('figma_token', v);
+  setTokenStatus(true);
+  fetchCurrentUser();
+  toast('Token saved');
+}
+
+function clearToken() {
+  ls('figma_token', null);
+  document.getElementById('token-input').value = '';
+  setTokenStatus(false);
+  currentUser = null;
+  toast('Token cleared');
+}
+
+function getToken() { return ls('figma_token') || ''; }
+
+function setTokenStatus(ok) {
+  document.getElementById('tok-dot').className = 'dot ' + (ok ? 'ok' : '');
+  document.getElementById('tok-label').textContent = ok ? 'Token set' : 'No token set';
+}
+
+async function fetchCurrentUser() {
+  try {
+    const me = await apiFetch('me');
+    currentUser = { id: me.id, handle: me.handle };
+  } catch (_) {
+    currentUser = null;
+  }
+}
+
+// ── Files ─────────────────────────────────────
+function getFiles() { return JSON.parse(ls('figma_files') || '[]'); }
+function saveFilesList(arr) { ls('figma_files', JSON.stringify(arr)); }
+
+function fileKeyFromInput(raw) {
+  // Full URL
+  const urlMatch = raw.match(/figma\.com\/(?:file|design|proto)\/([A-Za-z0-9]{10,60})/);
+  if (urlMatch) return urlMatch[1];
+  // Bare key: alphanumeric, 10–60 chars
+  if (/^[A-Za-z0-9]{10,60}$/.test(raw)) return raw;
+  return null;
+}
+
+async function addFile() {
+  const input = document.getElementById('file-url-input');
+  const errEl = document.getElementById('file-err');
+  const addBtn = document.getElementById('add-file-btn');
+  const raw = input.value.trim();
+
+  if (!raw) { errEl.textContent = 'Paste a Figma URL or file key'; return; }
+
+  const key = fileKeyFromInput(raw);
+  if (!key) {
+    errEl.textContent = 'Not a valid Figma URL or file key. Keys are alphanumeric, 10–60 characters.';
+    return;
+  }
+
+  const files = getFiles();
+  if (files.find(f => f.key === key)) {
+    errEl.textContent = 'That file is already in your list';
+    return;
+  }
+
+  // Optimistic insert with key as placeholder name, show loading row
+  const ul = document.getElementById('file-list');
+  const loadingLi = document.createElement('li');
+  loadingLi.className = 'file-item-loading';
+  loadingLi.id = 'file-loading-' + key;
+  loadingLi.innerHTML = `<div class="spinner" style="width:14px;height:14px;border-width:2px;margin:0;flex-shrink:0;"></div> Fetching file name…`;
+  ul.prepend(loadingLi);
+  input.value = '';
+  addBtn.disabled = true;
+
+  let name = key;
+  const token = getToken();
+  if (token) {
+    try {
+      const r = await apiFetch(`files/${key}?depth=1`);
+      name = r.name || key;
+    } catch (_) { /* use key */ }
+  }
+
+  loadingLi.remove();
+  addBtn.disabled = false;
+
+  files.push({ key, url: `https://www.figma.com/file/${key}`, name });
+  saveFilesList(files);
+  renderFileList();
+  toast(`Added "${name}"`);
+}
+
+function removeFile(key) {
+  saveFilesList(getFiles().filter(f => f.key !== key));
+  comments = comments.filter(c => c._fileKey !== key);
+  renderFileList();
+  renderFeed();
+  toast('File removed');
+}
+
+function renderFileList() {
+  const files = getFiles();
+  const ul = document.getElementById('file-list');
+
+  if (!files.length) {
+    ul.innerHTML = '<li style="font-size:13px;color:var(--text-muted);padding:10px 0;">No files added yet.</li>';
+  } else {
+    ul.innerHTML = files.map(f => `
+      <li class="file-item">
+        <div class="file-item-info">
+          <div class="file-item-name">${esc(f.name)}</div>
+          <div class="file-item-key">${esc(f.key)}</div>
+        </div>
+        <button class="btn btn-danger-soft" onclick="removeFile('${escAttr(f.key)}')">Remove</button>
+      </li>
+    `).join('');
+  }
+
+  renderSidebarFiles(files);
+}
+
+function renderSidebarFiles(files) {
+  if (!files) files = getFiles();
+  const el = document.getElementById('sidebar-file-list');
+  if (!el) return;
+  if (!files.length) {
+    el.innerHTML = '<li class="sidebar-no-files">No files added</li>';
+    return;
+  }
+  el.innerHTML = files.map(f => `
+    <li class="sidebar-file-item">
+      <span class="sidebar-file-name" title="${escAttr(f.name)}">${esc(f.name)}</span>
+      <button class="sidebar-file-remove" onclick="removeFile('${escAttr(f.key)}')" title="Remove">&#215;</button>
+    </li>
+  `).join('');
+}
+
+// ── API ───────────────────────────────────────
+async function apiFetch(path) {
+  const token = getToken();
+  if (!token) throw new Error('No token');
+  const resp = await fetch(`https://api.figma.com/v1/${path}`, {
+    headers: { 'X-Figma-Token': token }
+  });
+  if (!resp.ok) {
+    const body = await resp.json().catch(() => ({}));
+    throw new Error(body.err || body.message || `HTTP ${resp.status}`);
+  }
+  return resp.json();
+}
+
+async function fetchAll() {
+  const token = getToken();
+  if (!token) {
+    toast('Set your API token in Settings first', 'err');
+    show('settings');
+    return;
+  }
+  const files = getFiles();
+  if (!files.length) {
+    toast('Add Figma files first', 'err');
+    show('files');
+    return;
+  }
+
+  setRefreshing(true);
+  document.getElementById('feed-content').innerHTML = `
+    <div class="loading-state">
+      <div class="spinner"></div>
+      <p>Fetching comments from ${files.length} file${files.length !== 1 ? 's' : ''}…</p>
+    </div>`;
+
+  // Resolve current user in parallel with comments if not yet known
+  const [settled] = await Promise.all([
+    Promise.allSettled(files.map(f => fetchFileComments(f))),
+    currentUser ? Promise.resolve() : fetchCurrentUser(),
+  ]);
+
+  comments = [];
+  let errCount = 0;
+  settled.forEach((r, i) => {
+    if (r.status === 'fulfilled') {
+      comments.push(...r.value);
+    } else {
+      errCount++;
+      console.warn(`Failed ${files[i].name}:`, r.reason.message);
+    }
+  });
+
+  comments.sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
+
+  setRefreshing(false);
+  renderFeed();
+
+  // Fetch frame images in background after render — non-blocking
+  fetchFrameImages();
+
+  if (errCount) {
+    toast(`${comments.length} comments loaded (${errCount} file${errCount > 1 ? 's' : ''} failed)`, 'err');
+  } else {
+    toast(`${comments.length} comment${comments.length !== 1 ? 's' : ''} loaded`);
+  }
+}
+
+async function fetchFileComments(file) {
+  const data = await apiFetch(`files/${file.key}/comments`);
+  return (data.comments || []).map(c => ({
+    ...c,
+    _fileName: file.name,
+    _fileKey: file.key,
+    _fileUrl: file.url,
+  }));
+}
+
+function setRefreshing(on) {
+  const btn = document.getElementById('refresh-btn');
+  btn.disabled = on;
+  btn.innerHTML = on
+    ? `<div class="spinner" style="width:13px;height:13px;border-width:2px;margin:0;"></div> Refreshing…`
+    : `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 .49-4.95"/></svg> Refresh`;
+}
+
+// ── Frame images ──────────────────────────────
+const IMG_BATCH = 50; // Figma times out above ~50-100 nodes per request
+
+async function fetchFrameImages() {
+  const slots = document.querySelectorAll('.cc-frame-slot[data-node]');
+  if (!slots.length) return;
+  console.log('slots found:', slots.length);
+
+  // Group slots by file key
+  const byFile = {};
+  slots.forEach(slot => {
+    const file = slot.dataset.file;
+    if (!byFile[file]) byFile[file] = [];
+    byFile[file].push(slot);
+  });
+
+  await Promise.allSettled(Object.entries(byFile).map(async ([fileKey, slotList]) => {
+    try {
+      // Deduplicate node IDs — many comments share the same frame
+      const uniqueNodes = [...new Set(slotList.map(s => s.dataset.node))];
+      console.log(`file: ${fileKey} unique nodes: ${uniqueNodes.length}`);
+
+      // Chunk into batches to avoid Figma's render timeout
+      const chunks = [];
+      for (let i = 0; i < uniqueNodes.length; i += IMG_BATCH) {
+        chunks.push(uniqueNodes.slice(i, i + IMG_BATCH));
+      }
+
+      // Fetch all chunks in parallel, merge into one map
+      const imgMap = {};
+      await Promise.allSettled(chunks.map(async chunk => {
+        const ids = chunk.map(n => encodeURIComponent(n)).join(',');
+        const data = await apiFetch(`images/${fileKey}?ids=${ids}&format=png&scale=1`);
+        Object.assign(imgMap, data.images || {});
+      }));
+      console.log('imgMap keys returned:', Object.keys(imgMap).length);
+
+      // Inject images into slots
+      slotList.forEach(slot => {
+        const url = imgMap[slot.dataset.node];
+        if (!url) { slot.remove(); return; }
+        const img = document.createElement('img');
+        img.className = 'cc-frame-img';
+        img.alt = '';
+        img.onerror = () => img.remove();
+        img.src = url;
+        slot.replaceWith(img);
+      });
+    } catch (err) {
+      console.error('[figma-hub] fetchFrameImages failed for', fileKey, err);
+      slotList.forEach(s => s.remove());
+    }
+  }));
+}
+
+// ── Feed rendering ────────────────────────────
+function isMentionedMe(c) {
+  if (!currentUser) return false;
+  // Figma includes a structured `mentions` array with user objects
+  if (Array.isArray(c.mentions) && c.mentions.length) {
+    return c.mentions.some(m => m.id === currentUser.id);
+  }
+  // Fallback: check raw message text for the handle
+  if (currentUser.handle && c.message) {
+    return c.message.includes('@' + currentUser.handle);
+  }
+  return false;
+}
+
+function renderFeed() {
+  let list = comments;
+  if (activeFilter === 'mentions') list = list.filter(isMentionedMe);
+  if (activeFilter === 'unread') list = list.filter(c => !isRead(c.id));
+
+  if (!list.length) { renderFeedState(); return; }
+
+  const label = activeFilter === 'mentions' ? ' with @ mentions'
+              : activeFilter === 'unread'   ? ' unread'
+              : '';
+  const statsEl = `<div class="feed-stats">${list.length} comment${list.length !== 1 ? 's' : ''}${label}</div>`;
+  document.getElementById('feed-content').innerHTML = statsEl + `<div class="feed-grid">${list.map(commentCard).join('')}</div>`;
+}
+
+function renderFeedState() {
+  const token = getToken();
+  const files = getFiles();
+  let icon, title, msg, cta = '';
+
+  if (!token) {
+    icon = settingsIcon();
+    title = 'No API token';
+    msg = 'Add your Figma personal access token in Settings to get started.';
+    cta = `<div class="empty-cta"><button class="btn btn-primary" onclick="show('settings')">Open Settings</button></div>`;
+  } else if (!files.length) {
+    icon = fileIcon();
+    title = 'No files added';
+    msg = 'Add Figma file URLs in the Files panel to start seeing comments.';
+    cta = `<div class="empty-cta"><button class="btn btn-primary" onclick="show('files')">Add Files</button></div>`;
+  } else if (activeFilter === 'mentions') {
+    icon = mentionIcon();
+    title = 'No mentions';
+    const who = currentUser ? `@${currentUser.handle}` : 'you';
+    msg = `No comments mention ${who}. Switch to All to see the full feed.`;
+    cta = `<div class="empty-cta"><button class="btn btn-ghost" onclick="setFilter('all')">Show all comments</button></div>`;
+  } else if (activeFilter === 'unread') {
+    icon = chatIcon();
+    title = 'All caught up';
+    msg = 'No unread comments. Switch to All to see the full feed.';
+    cta = `<div class="empty-cta"><button class="btn btn-ghost" onclick="setFilter('all')">Show all comments</button></div>`;
+  } else {
+    icon = chatIcon();
+    title = 'No comments yet';
+    msg = 'Click Refresh to fetch comments from your files.';
+    cta = `<div class="empty-cta"><button class="btn btn-primary" onclick="fetchAll()">Refresh</button></div>`;
+  }
+
+  document.getElementById('feed-content').innerHTML = `
+    <div class="empty-state">
+      <div class="empty-icon">${icon}</div>
+      <h3>${title}</h3>
+      <p>${msg}</p>
+      ${cta}
+    </div>`;
+}
+
+function commentCard(c) {
+  const hasMention = c.message && c.message.includes('@');
+  const isReply = !!c.parent_id;
+  const read = isRead(c.id);
+  const classes = ['comment-card',
+    hasMention ? 'is-mention' : '',
+    isReply    ? 'is-reply'   : '',
+    read       ? 'is-read'    : '',
+  ].filter(Boolean).join(' ');
+
+  const initial = ((c.user && c.user.handle) || '?')[0].toUpperCase();
+  const avatarEl = (c.user && c.user.img_url)
+    ? `<div class="avatar"><img src="${escAttr(c.user.img_url)}" alt="${escAttr((c.user && c.user.handle) || '')}"></div>`
+    : `<div class="avatar">${initial}</div>`;
+
+  const author   = esc((c.user && c.user.handle) || 'Unknown');
+  const fileName = esc(c._fileName || c._fileKey);
+  const timeStr  = relTime(c.created_at);
+  const timeIso  = escAttr(c.created_at || '');
+  const bodyHtml = formatMsg(c.message || '');
+  const figmaHref = escAttr(buildLink(c));
+
+  // Frame image slot — populated async by fetchFrameImages()
+  const nodeId = c.client_meta && c.client_meta.node_id;
+  const frameSlot = nodeId
+    ? `<div class="cc-frame-slot" data-node="${escAttr(nodeId)}" data-file="${escAttr(c._fileKey)}"></div>`
+    : '';
+
+  const pills = [];
+  if (c.resolved_at) pills.push('<span class="resolved-pill">Resolved</span>');
+  if (isReply)       pills.push('<span class="reply-pill">Reply</span>');
+
+  const markReadCheckbox = `<label class="cc-read-checkbox cc-footer-right">
+        <input type="checkbox" ${read ? 'checked' : ''} onchange="markRead('${escAttr(String(c.id))}', this.checked)">
+        Read
+      </label>`;
+
+  return `
+    <div class="${classes}" data-cid="${escAttr(String(c.id))}">
+      <div class="cc-header">
+        <div class="cc-meta">
+          ${avatarEl}
+          <span class="cc-author">${author}</span>
+          <span class="cc-file-tag" title="${escAttr(c._fileName || '')}">${fileName}</span>
+        </div>
+        <span class="cc-time" title="${timeIso}">${esc(timeStr)}</span>
+      </div>
+      ${frameSlot}
+      <div class="cc-body">${bodyHtml}</div>
+      <div class="cc-footer">
+        <a class="cc-link" href="${figmaHref}" target="_blank" rel="noopener noreferrer">
+          <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+            <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>
+            <polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/>
+          </svg>
+          Open in Figma
+        </a>
+        ${pills.join('')}
+        ${markReadCheckbox}
+      </div>
+    </div>`;
+}
+
+function buildLink(c) {
+  const base = c._fileUrl || `https://www.figma.com/file/${c._fileKey}`;
+  return c.id ? `${base}#${c.id}` : base;
+}
+
+function formatMsg(text) {
+  const escaped = esc(text);
+  if (!currentUser || !currentUser.handle) return escaped;
+  // Only highlight the current user's own handle, not every @ in the message
+  const safeHandle = currentUser.handle.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const re = new RegExp('@' + safeHandle + '\\b', 'gi');
+  return escaped.replace(re, m => `<span class="mention-hi">${m}</span>`);
+}
+
+function relTime(iso) {
+  if (!iso) return '';
+  const d = new Date(iso);
+  const diff = Date.now() - d.getTime();
+  const m = Math.floor(diff / 60000);
+  if (m < 1) return 'just now';
+  if (m < 60) return `${m}m ago`;
+  const h = Math.floor(m / 60);
+  if (h < 24) return `${h}h ago`;
+  const days = Math.floor(h / 24);
+  if (days < 7) return `${days}d ago`;
+  return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: days > 340 ? 'numeric' : undefined });
+}
+
+// ── Utilities ─────────────────────────────────
+function esc(s) {
+  return String(s == null ? '' : s)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+function escAttr(s) {
+  return String(s == null ? '' : s).replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+
+function ls(key, val) {
+  if (arguments.length === 1) return localStorage.getItem(key);
+  if (val === null) { localStorage.removeItem(key); return; }
+  localStorage.setItem(key, val);
+}
+
+function toast(msg, type) {
+  const el = document.createElement('div');
+  el.className = 'toast ' + (type || 'ok');
+  el.textContent = msg;
+  const container = document.getElementById('toasts');
+  container.appendChild(el);
+  setTimeout(() => {
+    el.style.animation = 'toast-out 0.2s ease forwards';
+    setTimeout(() => el.remove(), 200);
+  }, 3200);
+}
+
+// ── Icon snippets ─────────────────────────────
+function chatIcon() {
+  return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>`;
+}
+function fileIcon() {
+  return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>`;
+}
+function settingsIcon() {
+  return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>`;
+}
+function mentionIcon() {
+  return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="4"/><path d="M16 8v5a3 3 0 0 0 6 0v-1a10 10 0 1 0-3.92 7.94"/></svg>`;
+}
+</script>
+</body>
+</html>
