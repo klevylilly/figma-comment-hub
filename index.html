@@ -1280,9 +1280,9 @@ async function fetchFrameImages() {
         chunks.push(uniqueNodes.slice(i, i + IMG_BATCH));
       }
 
-      // Fetch all chunks in parallel, merge into one map
+      // Fetch chunks sequentially to avoid 429 rate-limit errors
       const imgMap = {};
-      await Promise.allSettled(chunks.map(async chunk => {
+      for (const chunk of chunks) {
         let data;
         try {
           const ids = chunk.map(n => encodeURIComponent(n)).join(',');
@@ -1290,14 +1290,16 @@ async function fetchFrameImages() {
           Object.assign(imgMap, data.images || {});
         } catch (_) {
           // Batch failed (likely 400 from a bad node) — retry each node individually
-          await Promise.allSettled(chunk.map(async nodeId => {
+          for (const nodeId of chunk) {
             try {
               const single = await apiFetch(`images/${fileKey}?ids=${encodeURIComponent(nodeId)}&format=png&scale=1`);
               Object.assign(imgMap, single.images || {});
             } catch (_) { /* node is deleted or non-exportable — skip */ }
-          }));
+            await new Promise(r => setTimeout(r, 100));
+          }
         }
-      }));
+        await new Promise(r => setTimeout(r, 200));
+      }
       console.log('imgMap keys returned:', Object.keys(imgMap).length);
 
       // Inject images into slots
